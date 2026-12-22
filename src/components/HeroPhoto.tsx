@@ -77,7 +77,7 @@ export function HeroPhoto() {
           style={{ transform: "translateZ(0px)" }}
         >
           <Image
-            src="/photo.png"
+            src="/photo.jpg"
             alt="Prajjval Rajput"
             fill
             priority

@@ -1,9 +1,11 @@
 import { notFound } from "next/navigation";
-import { projects } from "@/data/projects";
-import { ArrowLeft } from "lucide-react";
-import { FaGithub } from "react-icons/fa";
+import Image from "next/image";
 import { Link } from "next-view-transitions";
+import { ArrowLeft, ExternalLink, Terminal } from "lucide-react";
+import { FaGithub } from "react-icons/fa";
+import { projects } from "@/data/projects";
 import { Button } from "@/components/ui/Button";
+import type { Metadata } from "next";
 
 type PageProps = {
   params: Promise<{ id: string }>;
@@ -15,6 +17,17 @@ export async function generateStaticParams() {
   }));
 }
 
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { id } = await params;
+  const project = projects.find((p) => p.id === id);
+  if (!project) return { title: "Project Not Found" };
+
+  return {
+    title: `${project.title} | Case Study`,
+    description: project.description,
+  };
+}
+
 export default async function ProjectPage({ params }: PageProps) {
   const { id } = await params;
   const project = projects.find((p) => p.id === id);
@@ -23,115 +36,226 @@ export default async function ProjectPage({ params }: PageProps) {
     notFound();
   }
 
-  // Define specific content based on project ID to tell a technical story
-  let content = null;
-
-  if (id === "asthma-v2") {
-    content = (
-      <div className="prose prose-lg prose-neutral dark:prose-invert max-w-none mt-16">
-        <h2>Context & Problem</h2>
-        <p>
-          Asthma risk screening often relies on fragmented clinical surveys. Under the mentorship of Dr. Lokesh Sharma at the ICMR–National Institute of Occupational Health (NIOH), the goal was to develop a preliminary clinical decision support tool that leverages machine learning to assess asthma risk effectively, providing clear explanations for its predictions.
-        </p>
-        
-        <h2>Architecture & Technical Decisions</h2>
-        <p>
-          The architecture needed to be split into a rigorous backend capable of handling ML models and a responsive, interactive frontend.
-        </p>
-        <ul>
-          <li><strong>Backend (FastAPI):</strong> Chosen for its speed, automatic interactive API documentation, and native async support in Python. It serves the XGBoost model efficiently.</li>
-          <li><strong>Machine Learning Pipeline (Python, XGBoost, SHAP):</strong> After extensive EDA and model comparison, XGBoost was selected for its performance on tabular data. SHAP (SHapley Additive exPlanations) was integrated to ensure the model wasn&apos;t a &quot;black box,&quot; outputting summary and bar plots to explain feature importance to clinicians.</li>
-          <li><strong>Frontend (React + Vite):</strong> Provides a fast, interactive user interface for data input and visualization of the risk screening results.</li>
-        </ul>
-
-        <h2>Implementation & Result</h2>
-        <p>
-          The resulting V2 tool successfully processes patient features through the preprocessor (<code>xgb_preprocessor.py</code>), queries the <code>xgboost_model.pkl</code>, and returns both a risk assessment and a SHAP explanation. This project demonstrated the ability to ship a complete ML pipeline—from <code>DatasetML.ipynb</code> exploration to a deployed React interface.
-        </p>
-
-        <div className="bg-muted/10 p-6 border-l-4 border-accent mt-8">
-          <p className="text-sm font-mono text-muted mb-0">
-            <strong>Note:</strong> This is a preliminary asthma risk screening / clinical decision support tool. It is NOT a medical diagnosis system.
-          </p>
-        </div>
-      </div>
-    );
-  } else if (id === "dsa-visualizer") {
-    content = (
-      <div className="prose prose-lg prose-neutral dark:prose-invert max-w-none mt-16">
-        <h2>Context</h2>
-        <p>
-          Understanding Data Structures and Algorithms requires more than just reading code. It requires visualization. The DSA Visualizer was built to provide an interactive, real-time educational tool for sorting algorithms and graph traversals.
-        </p>
-
-        <h2>Engineering the Visuals</h2>
-        <p>
-          The core challenge was state management and rendering performance. React 19 and Zustand were selected to manage complex algorithm states without prop-drilling or excessive re-renders.
-        </p>
-        <ul>
-          <li><strong>State Management:</strong> Zustand provided a lightweight, fast global store to manage the step-by-step execution of algorithms.</li>
-          <li><strong>Animations:</strong> Framer Motion handles the smooth transitions of sorting bars and draggable graph nodes, making the algorithm&apos;s execution tangible.</li>
-          <li><strong>Interactive Graphs:</strong> Implementing BFS and DFS visualizers required a custom node/edge system where nodes are draggable, and edges dynamically update their positions.</li>
-        </ul>
-
-        <h2>Features & Impact</h2>
-        <p>
-          The visualizer includes an algorithm race mode for direct comparisons and a quiz mode to test understanding. It demonstrates strong frontend engineering, focusing on user interaction, state complexity, and animation performance.
-        </p>
-      </div>
-    );
-  } else {
-    content = (
-      <div className="prose prose-lg prose-neutral dark:prose-invert max-w-none mt-16">
-        <p>{project.description}</p>
-        <p>Explore the repository on GitHub for full implementation details.</p>
-      </div>
-    );
-  }
-
   return (
-    <article className="container mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-24 max-w-4xl">
-      <Link href="/work" className="inline-flex items-center gap-2 text-sm font-mono text-muted hover:text-foreground transition-colors mb-12">
-        <ArrowLeft size={16} aria-hidden="true" /> Back to Work
+    <article className="container mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-24 max-w-5xl">
+      {/* Back to Work Link */}
+      <Link
+        href="/work"
+        className="inline-flex items-center gap-2 text-sm font-mono text-muted hover:text-foreground transition-colors mb-10"
+      >
+        <ArrowLeft size={16} aria-hidden="true" />
+        <span>Back to Work</span>
       </Link>
 
-      <div className="flex flex-col gap-6 border-b border-border pb-12">
-        <div className="flex items-center gap-4">
-          <span className="font-mono text-sm uppercase tracking-wider text-accent border border-accent/20 bg-accent/5 px-2 py-1">
+      {/* Header Info */}
+      <div className="flex flex-col gap-6 border-b-2 border-border pb-10">
+        <div className="flex items-center gap-3">
+          <span className="font-mono text-xs font-bold uppercase tracking-wider text-accent border border-accent/30 bg-accent/10 px-2.5 py-1">
             {project.category}
           </span>
+          {project.demoUrl && (
+            <span className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-widest text-muted">
+              <span className="w-2 h-2 rounded-full bg-accent animate-pulse" />
+              LIVE DEPLOYMENT
+            </span>
+          )}
         </div>
-        
-        <h1 className="text-4xl sm:text-5xl lg:text-7xl font-serif font-medium leading-[1.1] text-foreground">
+
+        <h1 className="text-4xl sm:text-6xl lg:text-7xl font-sans font-extrabold uppercase tracking-tight text-foreground leading-[1.05]">
           {project.title}
         </h1>
 
-        <div className="flex flex-wrap gap-2 mt-4">
+        <p className="text-lg sm:text-xl text-muted font-mono leading-relaxed max-w-3xl">
+          {project.description}
+        </p>
+
+        <div className="flex flex-wrap gap-2 pt-2">
           {project.technologies.map((tech) => (
-            <span key={tech} className="text-xs font-mono bg-muted/10 text-foreground px-3 py-1.5 border border-border/50">
+            <span
+              key={tech}
+              className="text-xs font-mono font-bold bg-muted/10 text-foreground px-3 py-1.5 border border-border"
+            >
               {tech}
             </span>
           ))}
         </div>
 
-        {project.github && (
-          <div className="mt-6 flex flex-wrap gap-4">
+        {/* Action CTAs */}
+        <div className="flex flex-wrap items-center gap-4 pt-4">
+          {project.github && (
             <Button asChild variant="outline">
-              <a 
-                href={project.github} 
-                target="_blank" 
+              <a
+                href={project.github}
+                target="_blank"
                 rel="noopener noreferrer"
                 aria-label={`View ${project.title} repository on GitHub (opens in new tab)`}
               >
                 <FaGithub size={16} aria-hidden="true" className="mr-2" />
-                View Repository
+                <span>View Repository</span>
               </a>
             </Button>
-          </div>
-        )}
+          )}
+
+          {project.demoUrl && (
+            <Button asChild>
+              <a
+                href={project.demoUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Open live demo of ${project.title} (opens in new tab)`}
+              >
+                <span>Launch Live Demo</span>
+                <ExternalLink size={16} aria-hidden="true" className="ml-2" />
+              </a>
+            </Button>
+          )}
+        </div>
       </div>
 
-      {content}
+      {/* Hero Visual / Mockup */}
+      {project.heroImage && (
+        <div className="mt-12 flex flex-col gap-2">
+          <div className="flex items-center justify-between border-2 border-b-0 border-border bg-card px-4 py-2 text-xs font-mono text-muted">
+            <span className="flex items-center gap-2">
+              <Terminal size={14} aria-hidden="true" className="text-accent" />
+              <span>INTERFACE CAPTURE // {project.id.toUpperCase()}</span>
+            </span>
+            <span className="hidden sm:inline text-[11px] uppercase tracking-wider">
+              HIGH-FIDELITY SPECIFICATION
+            </span>
+          </div>
+          <div className="relative aspect-video w-full overflow-hidden border-2 border-border bg-black shadow-[4px_4px_0px_0px_var(--color-border)]">
+            <Image
+              src={project.heroImage}
+              alt={`${project.title} Technical Interface Preview`}
+              fill
+              priority
+              sizes="(max-width: 1024px) 100vw, 1024px"
+              className="object-cover"
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Stat Strip */}
+      {project.stats && project.stats.length > 0 && (
+        <section aria-label="Project Statistics" className="my-12">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            {project.stats.map((stat) => (
+              <div
+                key={stat.label}
+                className="group relative flex flex-col justify-between bg-card border-2 border-border p-5 hover:border-accent transition-colors shadow-[2px_2px_0px_0px_var(--color-border)]"
+              >
+                <span className="font-mono text-[11px] uppercase tracking-wider text-muted font-bold mb-3">
+                  {stat.label}
+                </span>
+                <div className="font-mono text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight tabular-nums">
+                  {stat.value}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Callout Notice (if defined) */}
+      {project.callout && (
+        <div className="my-8 p-5 bg-card border-l-4 border-accent border-y border-r border-border font-mono text-xs sm:text-sm text-muted leading-relaxed">
+          <strong className="text-foreground uppercase tracking-wider block mb-1">
+            Clinical Scope Note:
+          </strong>
+          {project.callout.text}
+        </div>
+      )}
+
+      {/* Structured Narrative Content */}
+      {project.sections && project.sections.length > 0 ? (
+        <div className="flex flex-col gap-12 mt-12">
+          {project.sections.map((section) => (
+            <section key={section.title} className="flex flex-col gap-4 border-t border-border pt-8">
+              <h2 className="text-2xl sm:text-3xl font-serif font-medium text-foreground tracking-tight">
+                {section.title}
+              </h2>
+              <p className="text-muted leading-relaxed font-mono text-sm sm:text-base">
+                {section.content}
+              </p>
+
+              {section.bullets && section.bullets.length > 0 && (
+                <div className="grid grid-cols-1 gap-4 mt-2">
+                  {section.bullets.map((bullet) => (
+                    <div
+                      key={bullet.label}
+                      className="bg-card border-2 border-border p-5 hover:border-accent/60 transition-colors"
+                    >
+                      <div className="font-mono text-xs font-bold uppercase tracking-wider text-accent mb-1.5">
+                        {bullet.label}
+                      </div>
+                      <p className="font-mono text-xs sm:text-sm text-muted leading-relaxed">
+                        {bullet.text}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          ))}
+        </div>
+      ) : (
+        <div className="prose prose-lg prose-neutral dark:prose-invert max-w-none mt-12">
+          <p>{project.description}</p>
+          <p>Explore the repository on GitHub for full implementation details.</p>
+        </div>
+      )}
+
+      {/* Embedded Live Demo Iframe (if demoUrl is set) */}
+      {project.demoUrl && (
+        <section aria-labelledby="live-demo-heading" className="mt-16 flex flex-col gap-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-2 border-b-0 border-border bg-card px-4 py-3">
+            <div className="flex items-center gap-3">
+              <span className="flex items-center gap-1.5 font-mono text-xs uppercase tracking-widest text-accent font-bold">
+                <span className="w-2 h-2 rounded-full bg-accent animate-pulse" />
+                <span id="live-demo-heading">LIVE SANDBOX</span>
+              </span>
+              <span className="text-border font-mono">|</span>
+              <span className="font-mono text-xs text-muted truncate max-w-[260px] sm:max-w-sm">
+                {project.demoUrl}
+              </span>
+            </div>
+            <a
+              href={project.demoUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Open ${project.title} live demo in a new tab`}
+              className="inline-flex items-center gap-1.5 text-xs font-mono font-bold uppercase tracking-wider text-muted hover:text-accent transition-colors self-end sm:self-auto"
+            >
+              <span>Open in new tab</span>
+              <ExternalLink size={13} aria-hidden="true" />
+            </a>
+          </div>
+
+          <div className="relative w-full border-2 border-border bg-black shadow-[4px_4px_0px_0px_var(--color-border)]">
+            <iframe
+              src={project.demoUrl}
+              title={`${project.title} Live Application Sandbox`}
+              loading="lazy"
+              sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+              className="w-full h-[540px] sm:h-[640px] border-none bg-background"
+            />
+          </div>
+
+          <div className="flex items-center justify-between border-2 border-t-0 border-border bg-card px-4 py-2.5 text-xs font-mono text-muted">
+            <span>Embedded execution sandbox</span>
+            <a
+              href={project.demoUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-accent underline hover:text-white transition-colors"
+            >
+              Direct Link ↗
+            </a>
+          </div>
+        </section>
+      )}
     </article>
   );
 }
